@@ -4,7 +4,7 @@ project(PreyMasterServer VERSION 0.0.1 LANGUAGES CXX)
 file(GLOB_RECURSE SERVER_SRC "src/*.cpp" )
 file(GLOB_RECURSE SERVER_HEADS "src/*.h")
 
-include_directories("src/" "external/glfw/include" "external/glew/include")
+include_directories("src/")
 
 add_executable(${PROJECT_NAME} ${SERVER_SRC} ${SERVER_HEADS})
 target_compile_definitions(${PROJECT_NAME} PRIVATE)
