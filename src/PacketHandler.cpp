@@ -2,21 +2,18 @@
 #include "BitReader.h"
 #include "BitWriter.h"
 #include <iostream>
-#include <winsock.h>
-#include <ws2ipdef.h>
-#include <WS2tcpip.h>
 #include "Logger.h"
 
 #define MAX_MESSAGE_SIZE 16384
 #define CONNECTIONLESS_MESSAGE_ID -1
 
 // Define these to print debug messages for the packet types.
-// #define DEBUG_PACKET_HEADER
+#define DEBUG_PACKET_HEADER
 // #define DEBUG_GET_SERVERS_PACKET
 
 std::vector<game_server_t> PacketHandler::m_GameServers;
 
-void PacketHandler::ParsePacket(SOCKET sock, const uint8_t *data, int byteSize, sockaddr_in sender)
+void PacketHandler::ParsePacket(const uint8_t *data, int byteSize, sockaddr_in sender)
 {
     if (byteSize > 0)
     {
@@ -32,16 +29,16 @@ void PacketHandler::ParsePacket(SOCKET sock, const uint8_t *data, int byteSize, 
 
         if (command == "getServers")
         {
-            GetServersPacket(sock, &reader, sender);
+            GetServersPacket(&reader, sender);
         }
         else if (command == "heartbeat")
         {
-            GetHeartbeatPacket(sock, &reader, sender);
+            GetHeartbeatPacket(&reader, sender);
         }
     }
 }
 
-void PacketHandler::GetServersPacket(SOCKET sock, BitReader *reader, sockaddr_in sender)
+void PacketHandler::GetServersPacket(BitReader *reader, sockaddr_in sender)
 {
     int32_t protocol = reader->ReadInt();
     std::string fs_game = reader->ReadString();
@@ -68,26 +65,11 @@ void PacketHandler::GetServersPacket(SOCKET sock, BitReader *reader, sockaddr_in
             WriteAddress(&writer, &m_GameServers[i]);
         }
 
-        int bytesSent = sendto(sock,
-                               reinterpret_cast<const char *>(writer.GetData()),
-                               writer.GetSizeBytes(),
-                               0,
-                               (sockaddr *)&sender,
-                               sizeof(sender));
-
-        if (bytesSent == SOCKET_ERROR)
-        {
-            int err = WSAGetLastError();
-            LOG_ERROR("Send to failed: %i", err);
-        }
-        else
-        {
-            LOG_INFO("Sent: %i bytes back to sender", bytesSent);
-        }
+        Server::Send(&writer, sender);
     }
 }
 
-void PacketHandler::GetHeartbeatPacket(SOCKET sock, BitReader *reader, sockaddr_in sender)
+void PacketHandler::GetHeartbeatPacket(BitReader *reader, sockaddr_in sender)
 {
     game_server_t server = ConvertToGameServer(sender);
 

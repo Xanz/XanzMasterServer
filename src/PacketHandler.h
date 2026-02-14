@@ -1,10 +1,10 @@
 #pragma once
 #include <cstdint>
-#include <winsock2.h>
 #include "BitReader.h"
 #include "BitWriter.h"
 #include <vector>
 #include <chrono>
+#include "Server.h"
 
 struct game_server_t
 {
@@ -16,9 +16,9 @@ struct game_server_t
 class PacketHandler
 {
 public:
-    static void ParsePacket(SOCKET sock, const uint8_t *data, int byteSize, sockaddr_in sender);
-    static void GetServersPacket(SOCKET sock, BitReader *reader, sockaddr_in sender);
-    static void GetHeartbeatPacket(SOCKET sock, BitReader *reader, sockaddr_in sender);
+    static void ParsePacket(const uint8_t *data, int byteSize, sockaddr_in sender);
+    static void GetServersPacket(BitReader *reader, sockaddr_in sender);
+    static void GetHeartbeatPacket(BitReader *reader, sockaddr_in sender);
 
     static int GetGameServer(std::string address, int16_t port);
 
