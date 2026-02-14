@@ -32,3 +32,5 @@
 *.out
 *.app
 
+# Build folder
+build/
