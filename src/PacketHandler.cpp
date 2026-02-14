@@ -5,9 +5,14 @@
 #include <winsock.h>
 #include <ws2ipdef.h>
 #include <WS2tcpip.h>
+#include "Logger.h"
 
 #define MAX_MESSAGE_SIZE 16384
 #define CONNECTIONLESS_MESSAGE_ID -1
+
+// Define these to print debug messages for the packet types.
+// #define DEBUG_PACKET_HEADER
+// #define DEBUG_GET_SERVERS_PACKET
 
 std::vector<game_server_t> PacketHandler::m_GameServers;
 
@@ -20,8 +25,10 @@ void PacketHandler::ParsePacket(SOCKET sock, const uint8_t *data, int byteSize, 
         int16_t connectionlessId = reader.ReadShort();
         std::string command = reader.ReadString();
 
-        std::cout << "connectionless: " << connectionlessId << "\n";
-        std::cout << "command: " << command << "\n";
+#ifdef DEBUG_PACKET_HEADER
+        LOG_INFO("connectionless: %i", connectionlessId);
+        LOG_INFO("command: %s", command.c_str());
+#endif
 
         if (command == "getServers")
         {
@@ -31,10 +38,6 @@ void PacketHandler::ParsePacket(SOCKET sock, const uint8_t *data, int byteSize, 
         {
             GetHeartbeatPacket(sock, &reader, sender);
         }
-    }
-    else if (byteSize == SOCKET_ERROR)
-    {
-        std::runtime_error("error here");
     }
 }
 
@@ -46,12 +49,13 @@ void PacketHandler::GetServersPacket(SOCKET sock, BitReader *reader, sockaddr_in
     uint32_t filter_password = reader->ReadBits(2);
     uint32_t filter_players = reader->ReadBits(2);
     uint32_t filter_gameType = reader->ReadBits(2);
-
-    std::cout << "protocol: " << protocol << "\n";
-    std::cout << "fs_game: " << fs_game << "\n";
-    std::cout << "filter_password: " << filter_password << "\n";
-    std::cout << "filter_players: " << filter_players << "\n";
-    std::cout << "filter_gameType: " << filter_gameType << "\n";
+#ifdef DEBUG_GET_SERVERS_PACKET
+    LOG_INFO("protocol: %i", protocol);
+    LOG_INFO("fs_game: %s", fs_game.c_str());
+    LOG_INFO("filter_password: %i", filter_password);
+    LOG_INFO("filter_players: %i", filter_players);
+    LOG_INFO("filter_gameType: %i", filter_gameType);
+#endif
 
     if (m_GameServers.size() > 0)
     {
@@ -74,11 +78,11 @@ void PacketHandler::GetServersPacket(SOCKET sock, BitReader *reader, sockaddr_in
         if (bytesSent == SOCKET_ERROR)
         {
             int err = WSAGetLastError();
-            std::cerr << "sendto failed: " << err << "\n";
+            LOG_ERROR("Send to failed: %i", err);
         }
         else
         {
-            std::cout << "Sent " << bytesSent << " bytes back to sender\n";
+            LOG_INFO("Sent: %i bytes back to sender", bytesSent);
         }
     }
 }
@@ -93,6 +97,7 @@ void PacketHandler::GetHeartbeatPacket(SOCKET sock, BitReader *reader, sockaddr_
     {
         server.last_heart_beat = std::chrono::steady_clock::now();
         m_GameServers.push_back(server);
+        LOG_INFO("Added game server: %s:%i", server.address.c_str(), server.port);
     }
     else
     {
@@ -138,7 +143,7 @@ void PacketHandler::WriteAddress(BitWriter *writer, game_server_t *server)
     // Convert string IP back to binary form
     if (inet_pton(AF_INET, server->address.c_str(), &addr) != 1)
     {
-        throw std::runtime_error("Invalid IP address");
+        LOG_ERROR("Invalid IP address, failed to convert to bin form");
     }
 
     uint32_t ipBinary = addr.s_addr;
@@ -169,7 +174,7 @@ void PacketHandler::CleanupGameServers()
     // Print removed servers
     for (auto iter = it; iter != m_GameServers.end(); ++iter)
     {
-        std::cout << "removed server: " << iter->address << std::endl;
+        LOG_INFO("Removed server: %s:%i", iter->address.c_str(), iter->port);
     }
 
     // Actually erase them
