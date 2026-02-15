@@ -14,6 +14,13 @@
 #include <fcntl.h>
 #endif
 #include "BitWriter.h"
+#include <chrono>
+
+struct client_info_t
+{
+    std::string address;
+    std::chrono::steady_clock::time_point last_request;
+};
 
 /// @brief A multiplatform server. Allows for both Linux/Windows
 class Server
@@ -26,6 +33,9 @@ public:
 
 private:
     static Server m_Server;
+
+    // Used to track clients.
+    std::vector<client_info_t> m_Clients;
 #ifdef _WIN32
     SOCKET m_Socket;
 #else

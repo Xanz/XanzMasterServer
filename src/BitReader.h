@@ -1,7 +1,9 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include "Logger.h"
 
+/// @brief bitreader to handle different id tech packets
 class BitReader
 {
 public:
@@ -13,7 +15,7 @@ public:
     uint32_t ReadBits(int numBits)
     {
         if (bitIndex + numBits > totalBits)
-            printf("Read past end of buffer\n");
+            LOG_WARNING("Read past end of buffer");
 
         uint32_t value = 0;
 

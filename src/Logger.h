@@ -17,6 +17,7 @@ enum log_level_type_e
 
 extern std::vector<std::string> log_history;
 
+/// @brief Taken from WIP game engine. Just a printf style logger.
 class Logger
 {
 public:
@@ -26,6 +27,10 @@ public:
     static void PrintHistory();
 #endif
 
+    /// @brief Log function for different messsage types. Do not call this directly.
+    /// @param log_type The enum type for the log type
+    /// @param message the message format
+    /// @param args The arguments if any. Can be empty.
     static void Log(enum log_level_type_e log_type, const char *message, ...);
 
     static void Destroy();

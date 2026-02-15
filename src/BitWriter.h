@@ -8,6 +8,7 @@
 #define MAX_MESSAGE_SIZE 16384
 #endif
 
+/// @brief bitwriter to handle different id tech packets
 class BitWriter
 {
 public:
@@ -27,7 +28,7 @@ public:
     void WriteBits(uint32_t value, int numBits)
     {
         if (bitIndex + numBits > MAX_MESSAGE_SIZE * 8)
-            throw std::runtime_error("Message overflow");
+            LOG_ERROR("Message overflow!");
 
         for (int i = 0; i < numBits; ++i)
         {
@@ -57,13 +58,15 @@ public:
     {
         size_t requiredBits = (str.size() + 1) * 8;
 
+        // This is a potential bug? I need to have a closer look.
         if (bitIndex + requiredBits > MAX_MESSAGE_SIZE * 8)
-            throw std::runtime_error("Message overflow (string too large)");
+            LOG_ERROR("Message overflow (string too large)");
 
         for (char c : str)
             WriteBits(static_cast<uint8_t>(c), 8);
 
-        WriteBits(0, 8); // null terminator
+        // null terminator for c string
+        WriteBits(0, 8);
     }
 
     void WriteByteAlign()

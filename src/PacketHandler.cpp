@@ -3,12 +3,13 @@
 #include "BitWriter.h"
 #include <iostream>
 #include "Logger.h"
+#include <algorithm>
 
 #define MAX_MESSAGE_SIZE 16384
 #define CONNECTIONLESS_MESSAGE_ID -1
 
 // Define these to print debug messages for the packet types.
-#define DEBUG_PACKET_HEADER
+// #define DEBUG_PACKET_HEADER
 // #define DEBUG_GET_SERVERS_PACKET
 
 std::vector<game_server_t> PacketHandler::m_GameServers;
@@ -144,9 +145,9 @@ void PacketHandler::CleanupGameServers()
 {
     std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
 
-    auto timeout = std::chrono::minutes(12);
+    std::chrono::minutes timeout = std::chrono::minutes(12);
 
-    auto it = std::remove_if(
+    std::vector<game_server_t>::iterator it = std::remove_if(
         m_GameServers.begin(), m_GameServers.end(),
         [&](const game_server_t &s)
         {
@@ -154,7 +155,7 @@ void PacketHandler::CleanupGameServers()
         });
 
     // Print removed servers
-    for (auto iter = it; iter != m_GameServers.end(); ++iter)
+    for (std::vector<game_server_t>::iterator iter = it; iter != m_GameServers.end(); ++iter)
     {
         LOG_INFO("Removed server: %s:%i", iter->address.c_str(), iter->port);
     }

@@ -3,6 +3,7 @@
 #include "BitWriter.h"
 #include "PacketHandler.h"
 #include "Server.h"
+#include <thread>
 
 #define MASTER_SERVER_PORT 27650
 
@@ -20,8 +21,9 @@ int main()
         PacketHandler::ParsePacket(reinterpret_cast<uint8_t *>(buffer), bytes_size, sender);
 
         PacketHandler::CleanupGameServers();
-        // Prevent 100% CPU spin
-        Sleep(1); // 1 millisecond
+
+        // Yield to reduce CPU spinning
+        std::this_thread::yield();
     }
 
     // Cleanup server

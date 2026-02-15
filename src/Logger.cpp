@@ -1,5 +1,4 @@
 #include "Logger.h"
-#include "String.h"
 #include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -72,10 +71,11 @@ void Logger::Log(enum log_level_type_e log_type, const char *message, ...)
     }
 }
 
+// Cleanup logger
 void Logger::Destroy()
 {
 #ifdef LOGGER_DEBUG
     logger_print_history();
 #endif
-    // list_destroy(&log_history);
+    log_history.clear();
 }

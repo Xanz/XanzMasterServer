@@ -9,4 +9,7 @@ include_directories("src/")
 add_executable(${PROJECT_NAME} ${SERVER_SRC} ${SERVER_HEADS})
 target_compile_definitions(${PROJECT_NAME} PRIVATE)
 target_link_directories(${PROJECT_NAME} PRIVATE)
+
+if(WIN32)
 target_link_libraries(${PROJECT_NAME} PUBLIC winmm ws2_32)
+endif(WIN32)

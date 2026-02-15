@@ -73,6 +73,14 @@ int Server::Receive(char *buffer, int buffer_size, sockaddr_in *sender)
     result = recvfrom(m_Server.m_Socket, buffer, buffer_size, 0,
                       (sockaddr *)sender, &senderSize);
 
+    if (result < 0)
+    {
+        if (errno != EAGAIN && errno != EWOULDBLOCK)
+        {
+            LOG_ERROR("Failed to recv: %i errno: %s", result, strerror(errno));
+        }
+    }
+
 #endif
 
     return result;
@@ -108,6 +116,21 @@ void Server::Send(BitWriter *writer, sockaddr_in remote)
         LOG_INFO("Sent: %i bytes back to sender", bytesSent);
     }
 #else
+    int bytesSent = sendto(m_Server.m_Socket,
+                           reinterpret_cast<const char *>(writer->GetData()),
+                           writer->GetSizeBytes(),
+                           0,
+                           (struct sockaddr *)&remote,
+                           sizeof(remote));
 
+    if (bytesSent == -1) // SOCKET_ERROR
+    {
+        int err = errno;
+        LOG_ERROR("Send to failed: %i", err);
+    }
+    else
+    {
+        LOG_INFO("Sent: %i bytes back to sender", bytesSent);
+    }
 #endif
 }
