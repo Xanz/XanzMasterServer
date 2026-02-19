@@ -41,7 +41,7 @@ int main(int argc, char *argv[])
 
         int bytes_size = Server::Receive(buffer, sizeof(buffer), &sender);
 
-#ifdef 0
+#if 0
         if (bytes_size > 0)
         {
             LOG_INFO("Bytes: %s", buffer);
