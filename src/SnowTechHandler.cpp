@@ -1,0 +1,134 @@
+#include "SnowTechHandler.h"
+#include <sstream>
+
+// Define these to print debug messages for the packet types.
+#define DEBUG_PACKET_HEADER
+// #define DEBUG_GET_SERVERS_PACKET
+
+void WriteAddress(BitWriter *writer, game_server_t *server)
+{
+    in_addr addr{};
+    if (inet_pton(AF_INET, server->address.c_str(), &addr) != 1)
+    {
+        LOG_ERROR("Invalid IP address");
+        return;
+    }
+
+    // Server block indicator
+    writer->WriteByte('\\'); // first backslash 0x5C
+
+    uint8_t *ipBytes = reinterpret_cast<uint8_t *>(&addr.s_addr);
+
+    // Write IP
+    Server::WriteAddress(writer, server);
+
+    // This works but displays in a debugger as: 14445
+    // Port (big-endian)
+    // writer->WriteShort(server->port);
+    writer->WriteByte((server->port >> 8) & 0xFF); // high byte
+    writer->WriteByte(server->port & 0xFF);        // low bytes
+}
+
+void SnowTechHandler::GetServersPacket(BitReader *reader, sockaddr_in sender)
+{
+    BitWriter writer;
+    // Packet header
+    writer.WriteInt(-1);
+
+    // command type
+    writer.WriteString("getserversResponse");
+
+    // Write out all servers
+    for (int i = 0; i < Server::m_GameServers.size(); i++)
+    {
+        // Write ip
+        WriteAddress(&writer, &Server::m_GameServers[i]);
+    }
+
+    writer.WriteByte('\\'); // first backslash 0x5C
+    writer.WriteByte('E');  // first backslash 0x5C
+    writer.WriteByte('O');  // first backslash 0x5C
+    writer.WriteByte('T');  // first backslash 0x5C
+
+    // We always send a response even if there are no servers!
+    Server::Send(&writer, sender);
+}
+
+void SnowTechHandler::GetHeartbeatPacket(BitReader *reader, sockaddr_in sender)
+{
+    game_server_t server = Server::ConvertToGameServer(sender);
+
+    int index = Server::GetGameServer(server.address, server.port);
+
+    if (index == -1)
+    {
+        server.last_heart_beat = std::chrono::steady_clock::now();
+        Server::m_GameServers.push_back(server);
+        LOG_INFO("Added game server: %s:%i", server.address.c_str(), server.port);
+    }
+    else
+    {
+        // Reset the heartbeat for this server.
+        Server::m_GameServers[index].last_heart_beat = std::chrono::steady_clock::now();
+    }
+}
+
+void SnowTechHandler::ReadHeader(BitReader *reader, std::string *command)
+{
+    // For some reason Quake 3 appends this to the packet headers and hard code it -1
+    int header = reader->ReadInt();
+
+    if (header != -1)
+    {
+        LOG_WARNING("Could not parse Quake 3 header.");
+    }
+#ifdef DEBUG_PACKET_HEADER
+    else
+    {
+        LOG_INFO("Header: %i", header);
+    }
+#endif
+
+    *command = reader->ReadString();
+}
+
+std::vector<std::string> SplitBySpace(const std::string &input)
+{
+    std::istringstream iss(input);
+    std::vector<std::string> tokens;
+    std::string token;
+
+    while (iss >> token) // automatically splits on whitespace
+    {
+        tokens.push_back(token);
+    }
+
+    return tokens;
+}
+
+void SnowTechHandler::ProcessPacket(const uint8_t *data, int byteSize, sockaddr_in sender)
+{
+    if (byteSize > 0)
+    {
+        BitReader reader(data, byteSize);
+        std::string command;
+
+        ReadHeader(&reader, &command);
+
+        LOG_INFO("Remaining packet %s", command.c_str());
+
+        std::vector<std::string> tokens = SplitBySpace(command);
+
+        if (!tokens.empty())
+        {
+            if (tokens[0] == "getservers")
+            {
+                GetServersPacket(&reader, sender);
+            }
+            else if (tokens[0] == "heartbeat")
+            {
+                GetHeartbeatPacket(&reader, sender);
+            }
+        }
+    }
+}

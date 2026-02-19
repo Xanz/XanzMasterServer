@@ -20,6 +20,8 @@ public:
 
     static void SetGame(std::string game);
 
+    static game_type_e GetGame() { return m_Game; };
+
 private:
     static game_type_e m_Game;
 };

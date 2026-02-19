@@ -15,6 +15,7 @@
 #endif
 #include "BitWriter.h"
 #include <chrono>
+#include <algorithm>
 
 struct game_server_t
 {

@@ -5,12 +5,9 @@
 #include "Logger.h"
 #include <algorithm>
 #include "PreyHandler.h"
+#include "SnowTechHandler.h"
 
 #define MAX_MESSAGE_SIZE 16384
-
-// Define these to print debug messages for the packet types.
-// #define DEBUG_PACKET_HEADER
-// #define DEBUG_GET_SERVERS_PACKET
 
 game_type_e PacketHandler::m_Game;
 
@@ -24,11 +21,15 @@ void PacketHandler::SetGame(std::string game)
         {
             m_Game = GAME_TYPE_PREY;
         }
-        else if (game == "q3")
+        else if (game == "doom3") // Doom 3 is the same as prey
         {
-            m_Game = GAME_TYPE_QUAKE3;
+            m_Game = GAME_TYPE_PREY;
         }
-        else if (game == "st")
+        else if (game == "quake3") // Quake 3 is the same as SnowTech for now
+        {
+            m_Game = GAME_TYPE_SNOWTECH;
+        }
+        else if (game == "snowtech")
         {
             m_Game = GAME_TYPE_SNOWTECH;
         }
@@ -51,6 +52,9 @@ void PacketHandler::ParsePacket(const uint8_t *data, int byteSize, sockaddr_in s
     {
     case GAME_TYPE_PREY:
         PreyHandler::ProcessPacket(data, byteSize, sender);
+        break;
+    case GAME_TYPE_SNOWTECH:
+        SnowTechHandler::ProcessPacket(data, byteSize, sender);
         break;
     }
 }

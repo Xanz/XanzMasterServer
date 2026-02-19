@@ -150,16 +150,11 @@ void Server::WriteAddress(BitWriter *writer, game_server_t *server)
         LOG_ERROR("Invalid IP address, failed to convert to bin form");
     }
 
-    uint32_t ipBinary = addr.s_addr;
+    uint8_t *ipBytes = reinterpret_cast<uint8_t *>(&addr.s_addr);
 
     // Write 4 bytes of IP
-    writer->WriteByte(ipBinary & 0xFF);
-    writer->WriteByte((ipBinary >> 8) & 0xFF);
-    writer->WriteByte((ipBinary >> 16) & 0xFF);
-    writer->WriteByte((ipBinary >> 24) & 0xFF);
-
-    // Write port - Prey requires short
-    writer->WriteShort(server->port);
+    for (int i = 0; i < 4; ++i)
+        writer->WriteByte(ipBytes[i]);
 }
 
 void Server::Close()

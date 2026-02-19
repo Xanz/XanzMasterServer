@@ -5,7 +5,7 @@
 #include "Server.h"
 #include <thread>
 
-#define MASTER_SERVER_PORT 27650
+#define DEFAULT_MASTER_SERVER_PORT 27650
 
 int main(int argc, char *argv[])
 {
@@ -25,7 +25,14 @@ int main(int argc, char *argv[])
 
     PacketHandler::SetGame(gameValue);
 
-    Server::Create(MASTER_SERVER_PORT);
+    if (PacketHandler::GetGame() == GAME_TYPE_QUAKE3 || PacketHandler::GetGame() == GAME_TYPE_SNOWTECH)
+    {
+        Server::Create(27950);
+    }
+    else
+    {
+        Server::Create(DEFAULT_MASTER_SERVER_PORT);
+    }
 
     char buffer[MAX_MESSAGE_SIZE];
     while (true)
@@ -33,6 +40,13 @@ int main(int argc, char *argv[])
         sockaddr_in sender{};
 
         int bytes_size = Server::Receive(buffer, sizeof(buffer), &sender);
+
+#ifdef 0
+        if (bytes_size > 0)
+        {
+            LOG_INFO("Bytes: %s", buffer);
+        }
+#endif
 
         PacketHandler::ParsePacket(reinterpret_cast<uint8_t *>(buffer), bytes_size, sender);
 

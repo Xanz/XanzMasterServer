@@ -2,6 +2,10 @@
 
 #define CONNECTIONLESS_MESSAGE_ID -1
 
+// Define these to print debug messages for the packet types.
+// #define DEBUG_PACKET_HEADER
+// #define DEBUG_GET_SERVERS_PACKET
+
 void PreyHandler::GetServersPacket(BitReader *reader, sockaddr_in sender)
 {
     int32_t protocol = reader->ReadInt();
@@ -26,6 +30,8 @@ void PreyHandler::GetServersPacket(BitReader *reader, sockaddr_in sender)
         for (int i = 0; i < Server::m_GameServers.size(); i++)
         {
             Server::WriteAddress(&writer, &Server::m_GameServers[i]);
+            // Write port - Prey requires short
+            writer.WriteShort(Server::m_GameServers[i].port);
         }
 
         Server::Send(&writer, sender);
