@@ -7,8 +7,24 @@
 
 #define MASTER_SERVER_PORT 27650
 
-int main()
+int main(int argc, char *argv[])
 {
+    std::string gameValue;
+
+    for (int i = 1; i < argc; ++i)
+    {
+        std::string arg = argv[i];
+
+        const std::string prefix = "-game=";
+
+        if (arg.rfind(prefix, 0) == 0) // starts with "-game="
+        {
+            gameValue = arg.substr(prefix.length());
+        }
+    }
+
+    PacketHandler::SetGame(gameValue);
+
     Server::Create(MASTER_SERVER_PORT);
 
     char buffer[MAX_MESSAGE_SIZE];
@@ -20,7 +36,7 @@ int main()
 
         PacketHandler::ParsePacket(reinterpret_cast<uint8_t *>(buffer), bytes_size, sender);
 
-        PacketHandler::CleanupGameServers();
+        Server::CleanupGameServers();
 
         // Yield to reduce CPU spinning
         std::this_thread::yield();

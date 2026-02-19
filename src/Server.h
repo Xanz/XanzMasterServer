@@ -16,6 +16,13 @@
 #include "BitWriter.h"
 #include <chrono>
 
+struct game_server_t
+{
+    std::string address;
+    int16_t port;
+    std::chrono::steady_clock::time_point last_heart_beat;
+};
+
 struct client_info_t
 {
     std::string address;
@@ -31,11 +38,22 @@ public:
     static void Close();
     static void Send(BitWriter *writer, sockaddr_in remote);
 
+    static void WriteAddress(BitWriter *writer, game_server_t *server);
+
+    static int GetGameServer(std::string address, int16_t port);
+
+    static game_server_t ConvertToGameServer(sockaddr_in sender);
+
+    static void CleanupGameServers();
+
+    static std::vector<game_server_t> m_GameServers;
+
 private:
     static Server m_Server;
 
     // Used to track clients.
     std::vector<client_info_t> m_Clients;
+
 #ifdef _WIN32
     SOCKET m_Socket;
 #else

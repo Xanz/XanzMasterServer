@@ -6,28 +6,20 @@
 #include <chrono>
 #include "Server.h"
 
-struct game_server_t
+enum game_type_e
 {
-    std::string address;
-    int16_t port;
-    std::chrono::steady_clock::time_point last_heart_beat;
+    GAME_TYPE_PREY,
+    GAME_TYPE_QUAKE3,
+    GAME_TYPE_SNOWTECH
 };
 
 class PacketHandler
 {
 public:
     static void ParsePacket(const uint8_t *data, int byteSize, sockaddr_in sender);
-    static void GetServersPacket(BitReader *reader, sockaddr_in sender);
-    static void GetHeartbeatPacket(BitReader *reader, sockaddr_in sender);
 
-    static int GetGameServer(std::string address, int16_t port);
-
-    static game_server_t ConvertToGameServer(sockaddr_in sender);
-
-    static void WriteAddress(BitWriter *writer, game_server_t *server);
-
-    static void CleanupGameServers();
+    static void SetGame(std::string game);
 
 private:
-    static std::vector<game_server_t> m_GameServers;
+    static game_type_e m_Game;
 };
