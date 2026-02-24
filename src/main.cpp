@@ -17,7 +17,7 @@ int main(int argc, char *argv[])
 
         const std::string prefix = "-game=";
 
-        if (arg.rfind(prefix, 0) == 0) // starts with "-game="
+        if (arg.rfind(prefix, 0) == 0)
         {
             gameValue = arg.substr(prefix.length());
         }
@@ -50,7 +50,7 @@ int main(int argc, char *argv[])
 
         PacketHandler::ParsePacket(reinterpret_cast<uint8_t *>(buffer), bytes_size, sender);
 
-        Server::CleanupGameServers();
+        Server::Cleanup();
 
         // Yield to reduce CPU spinning
         std::this_thread::yield();

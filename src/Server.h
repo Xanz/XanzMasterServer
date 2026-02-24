@@ -43,11 +43,15 @@ public:
 
     static int GetGameServer(std::string address, int16_t port);
 
+    static int GetClient(std::string address);
+
     static game_server_t ConvertToGameServer(sockaddr_in sender);
 
-    static void CleanupGameServers();
+    static void Cleanup();
 
     static std::vector<game_server_t> m_GameServers;
+
+    static bool HandleClient(sockaddr_in sender);
 
 private:
     static Server m_Server;

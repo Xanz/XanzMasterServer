@@ -68,6 +68,15 @@ int Server::Receive(char *buffer, int buffer_size, sockaddr_in *sender)
             LOG_ERROR("recvfrom failed: %d", err);
         }
     }
+    else
+    {
+        if (!HandleClient(*sender))
+        {
+            LOG_INFO("Ignored incoming client data");
+            // Return -1 and do not process the data.
+            return -1;
+        }
+    }
 #else
     socklen_t senderSize = sizeof(sockaddr_in);
 
@@ -81,7 +90,15 @@ int Server::Receive(char *buffer, int buffer_size, sockaddr_in *sender)
             LOG_ERROR("Failed to recv: %i errno: %s", result, strerror(errno));
         }
     }
-
+    else
+    {
+        if (!HandleClient(*sender))
+        {
+            LOG_INFO("Ignored incoming client data");
+            // Return -1 and do not process the data.
+            return -1;
+        }
+    }
 #endif
 
     return result;
@@ -95,6 +112,22 @@ int Server::GetGameServer(std::string address, int16_t port)
 
         // String comp is slow but whatever its unlikely we will be doing this a ton.
         if (game_server.address == address && game_server.port == port)
+        {
+            // Return this index - We are single threaded so no need to worry about changing indexes.
+            return i;
+        }
+    }
+    return -1;
+}
+
+int Server::GetClient(std::string address)
+{
+    for (int i = 0; i < m_Server.m_Clients.size(); i++)
+    {
+        client_info_t client = m_Server.m_Clients[i];
+
+        // String comp is slow but whatever its unlikely we will be doing this a ton.
+        if (client.address == address)
         {
             // Return this index - We are single threaded so no need to worry about changing indexes.
             return i;
@@ -117,7 +150,7 @@ game_server_t Server::ConvertToGameServer(sockaddr_in sender)
     return result;
 }
 
-void Server::CleanupGameServers()
+void Server::Cleanup()
 {
     std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
 
@@ -138,6 +171,62 @@ void Server::CleanupGameServers()
 
     // Actually erase them
     m_GameServers.erase(it, m_GameServers.end());
+
+    std::vector<client_info_t>::iterator it_clients = std::remove_if(
+        m_Server.m_Clients.begin(), m_Server.m_Clients.end(),
+        [&](const client_info_t &s)
+        {
+            return (now - s.last_request) > timeout;
+        });
+
+    // Print removed clients
+    for (std::vector<client_info_t>::iterator iter = it_clients; iter != m_Server.m_Clients.end(); ++iter)
+    {
+        LOG_INFO("Removed client: %s", iter->address.c_str());
+    }
+
+    // Actually erase them
+    m_Server.m_Clients.erase(it_clients, m_Server.m_Clients.end());
+}
+
+bool Server::HandleClient(sockaddr_in sender)
+{
+    client_info_t client;
+    char ip_buffer[INET_ADDRSTRLEN]; // Enough for IPv4
+
+    // Convert IP address to string
+    inet_ntop(AF_INET, &sender.sin_addr, ip_buffer, INET_ADDRSTRLEN);
+    client.address = std::string(ip_buffer);
+
+    const int index = Server::GetClient(client.address);
+
+    if (index == -1)
+    {
+        client.last_request = std::chrono::steady_clock::now();
+        m_Server.m_Clients.push_back(client);
+        LOG_INFO("Added client: %s", client.address.c_str());
+    }
+    else
+    {
+        // Handle rate limiting
+        std::chrono::seconds timeout = std::chrono::seconds(30);
+
+        std::chrono::steady_clock::time_point current_time = std::chrono::steady_clock::now();
+
+        // If the timeout is not exceeded do not reset the heartbeat.
+        if ((current_time - m_Server.m_Clients[index].last_request) < timeout)
+        {
+            return false;
+        }
+        else
+        {
+            // Reset the heartbeat for this client and allow for data to processed.
+            m_Server.m_Clients[index].last_request = current_time;
+            return true;
+        }
+    }
+
+    return true;
 }
 
 void Server::WriteAddress(BitWriter *writer, game_server_t *server)

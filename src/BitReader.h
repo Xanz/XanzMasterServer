@@ -7,27 +7,29 @@
 class BitReader
 {
 public:
-    BitReader(const uint8_t *data, size_t byteSize)
-        : data(data),
-          totalBits(byteSize * 8),
-          bitIndex(0) {}
+    BitReader(const uint8_t *data, const size_t byteSize)
+        : m_Data(data),
+          m_TotalBits(byteSize * 8),
+          m_BitIndex(0) {}
 
-    uint32_t ReadBits(int numBits)
+    uint32_t ReadBits(const int numBits)
     {
-        if (bitIndex + numBits > totalBits)
+        if (m_BitIndex + numBits > m_TotalBits)
+        {
             LOG_WARNING("Read past end of buffer");
+        }
 
         uint32_t value = 0;
 
         for (int i = 0; i < numBits; ++i)
         {
-            size_t byteIndex = bitIndex / 8;
-            int bitOffset = bitIndex % 8;
+            size_t byteIndex = m_BitIndex / 8;
+            int bitOffset = m_BitIndex % 8;
 
-            uint8_t bit = (data[byteIndex] >> bitOffset) & 1;
+            uint8_t bit = (m_Data[byteIndex] >> bitOffset) & 1;
             value |= (bit << i);
 
-            bitIndex++;
+            m_BitIndex++;
         }
 
         return value;
@@ -57,7 +59,7 @@ public:
     }
 
 private:
-    const uint8_t *data;
-    size_t totalBits;
-    size_t bitIndex;
+    const uint8_t *m_Data;
+    size_t m_TotalBits;
+    size_t m_BitIndex;
 };
