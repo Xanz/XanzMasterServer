@@ -51,16 +51,16 @@ void Logger::Log(enum log_level_type_e log_type, const char *message, ...)
 
     char formattedMessage[1024];
 
-    // Combine prefix and message
+    // Xanz - Combine prefix and message
     snprintf(formattedMessage, 1024, "%s %s\n", message_type, messageBody);
 
-    // Now print the fully composed log
+    // Xanz - Now print the fully composed log
     printf("%s", formattedMessage);
 
-    // Push to logs.
+    // Xanz - Push to logs.
     log_history.push_back(formattedMessage);
 
-    // Exit the engine.
+    // Xanz - Exit the engine.
     if (log_type == LOG_LEVEL_ERROR)
     {
 #ifndef NDEBUG

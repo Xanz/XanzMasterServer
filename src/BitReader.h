@@ -16,6 +16,7 @@ public:
     {
         if (m_BitIndex + numBits > m_TotalBits)
         {
+            // Xanz - This is technically fine I guess - Quake 3 packets seem to trigger this more
             LOG_WARNING("Read past end of buffer");
         }
 
@@ -50,6 +51,7 @@ public:
         std::string result;
         char c;
 
+        // Xanz - Read until end of string
         while ((c = static_cast<char>(ReadBits(8))) != '\0')
         {
             result += c;

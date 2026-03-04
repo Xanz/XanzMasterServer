@@ -60,18 +60,19 @@ public:
     {
         size_t requiredBits = (str.size() + 1) * 8;
 
-        // This is a potential bug? I need to have a closer look.
+        // Xanz - This is a potential bug? I need to have a closer look.
         if (m_BitIndex + requiredBits > MAX_MESSAGE_SIZE * 8)
         {
             LOG_ERROR("Message overflow (string too large)");
         }
 
+        // Xanz - Not a massive fan of this
         for (char c : str)
         {
             WriteBits(static_cast<uint8_t>(c), 8);
         }
 
-        // null terminator for c string
+        // Xanz - null terminator for c string
         WriteBits(0, 8);
     }
 

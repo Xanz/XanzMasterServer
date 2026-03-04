@@ -9,6 +9,7 @@
 
 int main(int argc, char *argv[])
 {
+    // Xanz - We might want to add some additional parsing checks for this
     std::string gameValue;
 
     for (int i = 1; i < argc; ++i)
@@ -23,12 +24,15 @@ int main(int argc, char *argv[])
         }
     }
 
+    // Xanz - Set the game to parsed value
     PacketHandler::SetGame(gameValue);
 
-    if (PacketHandler::GetGame() == GAME_TYPE_QUAKE3 || PacketHandler::GetGame() == GAME_TYPE_SNOWTECH)
+    // Xanz - Quake 3 expects a special port
+    if (PacketHandler::GetGame() == GAME_TYPE_QUAKE3)
     {
         Server::Create(27950);
     }
+    // Xanz - Everything else
     else
     {
         Server::Create(DEFAULT_MASTER_SERVER_PORT);
@@ -39,23 +43,19 @@ int main(int argc, char *argv[])
     {
         sockaddr_in sender{};
 
+        // Xanz - We need the bytes size for later
         int bytes_size = Server::Receive(buffer, sizeof(buffer), &sender);
 
-#if 0
-        if (bytes_size > 0)
-        {
-            LOG_INFO("Bytes: %s", buffer);
-        }
-#endif
-
+        // Xanz - We could potentially move this to another thread but the data traffic is so low its not worth the complexity.
         PacketHandler::ParsePacket(reinterpret_cast<uint8_t *>(buffer), bytes_size, sender);
 
+        // Xanz - Clean up any dead servers and reset rate limits.
         Server::Cleanup();
 
-        // Yield to reduce CPU spinning
+        // Xanz - Yield to reduce CPU spinning
         std::this_thread::yield();
     }
 
-    // Cleanup server
+    // Xanz - Cleanup server
     Server::Close();
 }

@@ -10,7 +10,6 @@ enum game_type_e
 {
     GAME_TYPE_PREY,
     GAME_TYPE_QUAKE3,
-    GAME_TYPE_SNOWTECH
 };
 
 class PacketHandler

@@ -11,7 +11,7 @@ void Server::Create(int port)
     WSADATA wsaData;
     WSAStartup(MAKEWORD(2, 2), &wsaData);
 
-    // Create UDP socket
+    // Xanz - Create UDP socket
     m_Server.m_Socket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
 
     sockaddr_in addr{};
@@ -21,11 +21,11 @@ void Server::Create(int port)
 
     bind(m_Server.m_Socket, (sockaddr *)&addr, sizeof(addr));
 
-    // Set non-blocking mode
+    // Xanz - Set non-blocking mode
     u_long mode = 1;
     ioctlsocket(m_Server.m_Socket, FIONBIO, &mode);
 #else
-    // Create UDP socket
+    // Xanz - Create UDP socket
     m_Server.m_Socket = socket(AF_INET, SOCK_DGRAM, 0);
     if (m_Server.m_Socket < 0)
     {
@@ -45,7 +45,7 @@ void Server::Create(int port)
         return;
     }
 
-    // Set non-blocking mode
+    // Xanz - Set non-blocking mode
     int flags = fcntl(m_Server.m_Socket, F_GETFL, 0);
     fcntl(m_Server.m_Socket, F_SETFL, flags | O_NONBLOCK);
 #endif
@@ -73,7 +73,7 @@ int Server::Receive(char *buffer, int buffer_size, sockaddr_in *sender)
         if (!HandleClient(*sender))
         {
             LOG_INFO("Ignored incoming client data");
-            // Return -1 and do not process the data.
+            // Xanz - Return -1 and do not process the data.
             return -1;
         }
     }
@@ -95,7 +95,7 @@ int Server::Receive(char *buffer, int buffer_size, sockaddr_in *sender)
         if (!HandleClient(*sender))
         {
             LOG_INFO("Ignored incoming client data");
-            // Return -1 and do not process the data.
+            // Xanz - Return -1 and do not process the data.
             return -1;
         }
     }
@@ -110,10 +110,10 @@ int Server::GetGameServer(std::string address, int16_t port)
     {
         game_server_t game_server = m_GameServers[i];
 
-        // String comp is slow but whatever its unlikely we will be doing this a ton.
+        // Xanz - String comp is slow but whatever its unlikely we will be doing this a ton.
         if (game_server.address == address && game_server.port == port)
         {
-            // Return this index - We are single threaded so no need to worry about changing indexes.
+            // Xanz - Return this index - We are single threaded so no need to worry about changing indexes.
             return i;
         }
     }
@@ -126,10 +126,10 @@ int Server::GetClient(std::string address)
     {
         client_info_t client = m_Server.m_Clients[i];
 
-        // String comp is slow but whatever its unlikely we will be doing this a ton.
+        // Xanz - String comp is slow but whatever its unlikely we will be doing this a ton.
         if (client.address == address)
         {
-            // Return this index - We are single threaded so no need to worry about changing indexes.
+            // Xanz - Return this index - We are single threaded so no need to worry about changing indexes.
             return i;
         }
     }
@@ -139,13 +139,13 @@ int Server::GetClient(std::string address)
 game_server_t Server::ConvertToGameServer(sockaddr_in sender)
 {
     game_server_t result;
-    char buffer[INET_ADDRSTRLEN]; // Enough for IPv4
+    char buffer[INET_ADDRSTRLEN]; // Xanz - Enough for IPv4
 
-    // Convert IP address to string
+    // Xanz - Convert IP address to string
     inet_ntop(AF_INET, &sender.sin_addr, buffer, INET_ADDRSTRLEN);
     result.address = std::string(buffer);
 
-    // Convert port from network byte order to host byte order
+    // Xanz - Convert port from network byte order to host byte order
     result.port = ntohs(sender.sin_port);
     return result;
 }
@@ -163,15 +163,16 @@ void Server::Cleanup()
             return (now - s.last_heart_beat) > timeout;
         });
 
-    // Print removed servers
+    // Xanz - Print removed servers
     for (std::vector<game_server_t>::iterator iter = it; iter != m_GameServers.end(); ++iter)
     {
         LOG_INFO("Removed server: %s:%i", iter->address.c_str(), iter->port);
     }
 
-    // Actually erase them
+    // Xanz - Actually erase them
     m_GameServers.erase(it, m_GameServers.end());
 
+    // Xanz - We should clean up the collected clients every so often.
     std::vector<client_info_t>::iterator it_clients = std::remove_if(
         m_Server.m_Clients.begin(), m_Server.m_Clients.end(),
         [&](const client_info_t &s)
@@ -179,22 +180,24 @@ void Server::Cleanup()
             return (now - s.last_request) > timeout;
         });
 
-    // Print removed clients
+    // Xanz - Print removed clients
     for (std::vector<client_info_t>::iterator iter = it_clients; iter != m_Server.m_Clients.end(); ++iter)
     {
         LOG_INFO("Removed client: %s", iter->address.c_str());
     }
 
-    // Actually erase them
+    // Xanz - Actually erase them
     m_Server.m_Clients.erase(it_clients, m_Server.m_Clients.end());
 }
 
 bool Server::HandleClient(sockaddr_in sender)
 {
     client_info_t client;
-    char ip_buffer[INET_ADDRSTRLEN]; // Enough for IPv4
 
-    // Convert IP address to string
+    // Xanz - IPV4 only we don't support IPV6
+    char ip_buffer[INET_ADDRSTRLEN];
+
+    // Xanz - Convert IP address to string
     inet_ntop(AF_INET, &sender.sin_addr, ip_buffer, INET_ADDRSTRLEN);
     client.address = std::string(ip_buffer);
 
@@ -208,19 +211,19 @@ bool Server::HandleClient(sockaddr_in sender)
     }
     else
     {
-        // Handle rate limiting
+        // Xanz - Handle rate limiting
         std::chrono::seconds timeout = std::chrono::seconds(30);
 
         std::chrono::steady_clock::time_point current_time = std::chrono::steady_clock::now();
 
-        // If the timeout is not exceeded do not reset the heartbeat.
+        // Xanz - If the timeout is not exceeded do not reset the heartbeat.
         if ((current_time - m_Server.m_Clients[index].last_request) < timeout)
         {
             return false;
         }
         else
         {
-            // Reset the heartbeat for this client and allow for data to processed.
+            // Xanz - Reset the heartbeat for this client and allow for data to processed.
             m_Server.m_Clients[index].last_request = current_time;
             return true;
         }
@@ -233,7 +236,7 @@ void Server::WriteAddress(BitWriter *writer, game_server_t *server)
 {
     in_addr addr{};
 
-    // Convert string IP back to binary form
+    // Xanz - Convert string IP back to binary form
     if (inet_pton(AF_INET, server->address.c_str(), &addr) != 1)
     {
         LOG_ERROR("Invalid IP address, failed to convert to bin form");
@@ -241,7 +244,7 @@ void Server::WriteAddress(BitWriter *writer, game_server_t *server)
 
     uint8_t *ipBytes = reinterpret_cast<uint8_t *>(&addr.s_addr);
 
-    // Write 4 bytes of IP
+    // Xanz - Write 4 bytes of IP
     for (int i = 0; i < 4; ++i)
         writer->WriteByte(ipBytes[i]);
 }
@@ -283,7 +286,7 @@ void Server::Send(BitWriter *writer, sockaddr_in remote)
                            (struct sockaddr *)&remote,
                            sizeof(remote));
 
-    if (bytesSent == -1) // SOCKET_ERROR
+    if (bytesSent == -1) // Xanz - SOCKET_ERROR
     {
         int err = errno;
         LOG_ERROR("Send to failed: %i", err);

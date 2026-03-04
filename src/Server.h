@@ -56,7 +56,7 @@ public:
 private:
     static Server m_Server;
 
-    // Used to track clients.
+    // Xanz - Used to track clients.
     std::vector<client_info_t> m_Clients;
 
 #ifdef _WIN32

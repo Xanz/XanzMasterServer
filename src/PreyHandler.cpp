@@ -6,11 +6,15 @@
 // #define DEBUG_PACKET_HEADER
 // #define DEBUG_GET_SERVERS_PACKET
 
-void PreyHandler::GetServersPacket(BitReader *reader, sockaddr_in sender)
+/// @brief Create servers packet will only send a response if there is servers to reduce traffic.
+/// @param reader
+/// @param sender
+void PreyHandler::CreateServerPacket(BitReader *reader, sockaddr_in sender)
 {
     int32_t protocol = reader->ReadInt();
     std::string fs_game = reader->ReadString();
 
+    // Xanz - Kind of pointless parsing this data atm - In the future expand prey fork to allow for more filtering.
     uint32_t filter_password = reader->ReadBits(2);
     uint32_t filter_players = reader->ReadBits(2);
     uint32_t filter_gameType = reader->ReadBits(2);
@@ -27,17 +31,24 @@ void PreyHandler::GetServersPacket(BitReader *reader, sockaddr_in sender)
         BitWriter writer;
         writer.WriteShort(CONNECTIONLESS_MESSAGE_ID);
         writer.WriteString("servers");
+
+        // Xanz - For each server write in the address and port.
         for (int i = 0; i < Server::m_GameServers.size(); i++)
         {
             Server::WriteAddress(&writer, &Server::m_GameServers[i]);
-            // Write port - Prey requires short
+            // Xanz - Write port - Prey requires short
             writer.WriteShort(Server::m_GameServers[i].port);
         }
 
+        // Xanz - Send server list...
         Server::Send(&writer, sender);
     }
 }
 
+/// @brief Handle the different packet types
+/// @param data
+/// @param byteSize
+/// @param sender
 void PreyHandler::ProcessPacket(const uint8_t *data, int byteSize, sockaddr_in sender)
 {
     if (byteSize > 0)
@@ -45,20 +56,29 @@ void PreyHandler::ProcessPacket(const uint8_t *data, int byteSize, sockaddr_in s
         BitReader reader(data, byteSize);
         std::string command;
 
-        ReadHeader(&reader, &command);
-
-        if (command == "getServers")
+        // Xanz - Check if the packet header is valid
+        if (ReadHeader(&reader, &command))
         {
-            GetServersPacket(&reader, sender);
-        }
-        else if (command == "heartbeat")
-        {
-            GetHeartbeatPacket(&reader, sender);
+            if (command == "getServers")
+            {
+                CreateServerPacket(&reader, sender);
+            }
+            else if (command == "heartbeat")
+            {
+                CreateHeartbeatPacket(sender);
+            }
+            else
+            {
+                LOG_WARNING("Unexpected command.");
+            }
         }
     }
 }
 
-void PreyHandler::GetHeartbeatPacket(BitReader *reader, sockaddr_in sender)
+/// @brief Resets a servers heartbeat timer
+/// @param reader Bytes - Not used
+/// @param sender Server sending
+void PreyHandler::CreateHeartbeatPacket(sockaddr_in sender)
 {
     game_server_t server = Server::ConvertToGameServer(sender);
 
@@ -72,18 +92,29 @@ void PreyHandler::GetHeartbeatPacket(BitReader *reader, sockaddr_in sender)
     }
     else
     {
-        // Reset the heartbeat for this server.
+        // Xanz - Reset the heartbeat for this server.
         Server::m_GameServers[index].last_heart_beat = std::chrono::steady_clock::now();
     }
 }
 
-void PreyHandler::ReadHeader(BitReader *reader, std::string *command)
+/// @brief Read the packet header.
+/// @param reader
+/// @param command
+bool PreyHandler::ReadHeader(BitReader *reader, std::string *command)
 {
     int16_t connectionlessId = reader->ReadShort();
     *command = reader->ReadString();
+
+    // Xanz - It should always be this!
+    if (connectionlessId != -1)
+    {
+        return false;
+    }
 
 #ifdef DEBUG_PACKET_HEADER
     LOG_INFO("connectionless: %i", connectionlessId);
     LOG_INFO("command: %s", command.c_str());
 #endif
+
+    return true;
 }

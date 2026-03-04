@@ -5,7 +5,7 @@
 #include "Logger.h"
 #include <algorithm>
 #include "PreyHandler.h"
-#include "SnowTechHandler.h"
+#include "Quake3Handler.h"
 
 #define MAX_MESSAGE_SIZE 16384
 
@@ -21,28 +21,24 @@ void PacketHandler::SetGame(std::string game)
         {
             m_Game = GAME_TYPE_PREY;
         }
-        else if (game == "doom3") // Doom 3 is the same as prey
+        else if (game == "doom3") // Xanz - Doom 3 is the same as prey
         {
             m_Game = GAME_TYPE_PREY;
         }
-        else if (game == "quake3") // Quake 3 is the same as SnowTech for now
+        else if (game == "quake3") // Xanz - Quake 3
         {
-            m_Game = GAME_TYPE_SNOWTECH;
-        }
-        else if (game == "snowtech")
-        {
-            m_Game = GAME_TYPE_SNOWTECH;
+            m_Game = GAME_TYPE_QUAKE3;
         }
         else
         {
-            LOG_WARNING("Could not find game: %s setting to SnowTech.", game.c_str());
-            m_Game = GAME_TYPE_SNOWTECH;
+            LOG_WARNING("Could not find game: %s setting to Doom 3/Prey.", game.c_str());
+            m_Game = GAME_TYPE_PREY;
         }
     }
     else
     {
-        m_Game = GAME_TYPE_SNOWTECH;
-        LOG_INFO("No game specified. Setting to SnowTech.");
+        m_Game = GAME_TYPE_PREY;
+        LOG_INFO("No game specified. Setting to Doom 3/Prey.");
     }
 }
 
@@ -53,8 +49,8 @@ void PacketHandler::ParsePacket(const uint8_t *data, int byteSize, sockaddr_in s
     case GAME_TYPE_PREY:
         PreyHandler::ProcessPacket(data, byteSize, sender);
         break;
-    case GAME_TYPE_SNOWTECH:
-        SnowTechHandler::ProcessPacket(data, byteSize, sender);
+    case GAME_TYPE_QUAKE3:
+        Quake3Handler::ProcessPacket(data, byteSize, sender);
         break;
     }
 }
