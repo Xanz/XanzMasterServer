@@ -212,21 +212,28 @@ bool Server::HandleClient(sockaddr_in sender)
     else
     {
         // Xanz - Handle rate limiting
-        std::chrono::seconds timeout = std::chrono::seconds(30);
+        std::chrono::seconds timeout = std::chrono::seconds(15);
 
         std::chrono::steady_clock::time_point current_time = std::chrono::steady_clock::now();
 
-        // Xanz - If the timeout is not exceeded do not reset the heartbeat.
-        if ((current_time - m_Server.m_Clients[index].last_request) < timeout)
-        {
-            return false;
-        }
-        else
+        // If the timeout is exceeded reset timer.
+        if ((current_time - m_Server.m_Clients[index].last_request) >= timeout)
         {
             // Xanz - Reset the heartbeat for this client and allow for data to processed.
             m_Server.m_Clients[index].last_request = current_time;
+            m_Server.m_Clients[index].num_requests = 1;
             return true;
         }
+
+        // Xanz - If the timeout is not exceeded do not reset the heartbeat.
+        if (m_Server.m_Clients[index].num_requests >= 5)
+        {
+            LOG_INFO("Client is rate limited %i, num requests %i", index, m_Server.m_Clients[index].num_requests);
+            return false;
+        }
+
+        // Increment the number of requests.
+        m_Server.m_Clients[index].num_requests++;
     }
 
     return true;

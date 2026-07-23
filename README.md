@@ -11,6 +11,7 @@ All of the games/engines listed here can be enabled by providing the following l
 - Prey (2006)
 - Doom 3
 - Quake 3 (Partial support)
+- Quake 4
 
 ## Usage
 Simply run the application and point the game client at the master server, its really that simple.
@@ -19,6 +20,7 @@ If you need to select a specific game add the following launch parameter: ```-ga
 prey
 doom3
 quake3
+quake4
 ```
 
 ## Known Issues
@@ -29,7 +31,7 @@ quake3
 Some of the things I might add in the future:
 - Docker support
 - Rest/HTML API for external server browsers
-- Support for other games(Quake 4, ETQW etc)
+- Support for other games(ETQW etc)
 - Security improvements
 - General bugfixes (Please raise any issues you find.)
 

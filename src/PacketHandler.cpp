@@ -6,6 +6,7 @@
 #include <algorithm>
 #include "PreyHandler.h"
 #include "Quake3Handler.h"
+#include "Quake4Handler.h"
 
 #define MAX_MESSAGE_SIZE 16384
 
@@ -29,6 +30,10 @@ void PacketHandler::SetGame(std::string game)
         {
             m_Game = GAME_TYPE_QUAKE3;
         }
+        else if (game == "quake4") // Xanz - Quake 4
+        {
+            m_Game = GAME_TYPE_QUAKE4;
+        }
         else
         {
             LOG_WARNING("Could not find game: %s setting to Doom 3/Prey.", game.c_str());
@@ -51,6 +56,9 @@ void PacketHandler::ParsePacket(const uint8_t *data, int byteSize, sockaddr_in s
         break;
     case GAME_TYPE_QUAKE3:
         Quake3Handler::ProcessPacket(data, byteSize, sender);
+        break;
+    case GAME_TYPE_QUAKE4:
+        Quake4Handler::ProcessPacket(data, byteSize, sender);
         break;
     }
 }

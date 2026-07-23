@@ -28,6 +28,7 @@ struct client_info_t
 {
     std::string address;
     std::chrono::steady_clock::time_point last_request;
+    int num_requests = 0; // Stores the number of requests before last timeout.
 };
 
 /// @brief A multiplatform server. Allows for both Linux/Windows
